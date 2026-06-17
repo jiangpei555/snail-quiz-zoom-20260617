@@ -1,0 +1,941 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>蜗牛AI - Zoom会议室配置互动问答</title>
+<style>
+:root {
+  --bg-cream: #FFF8F2;
+  --bg-warm: #FFF5EB;
+  --card-white: #FFFFFF;
+  --text-primary: #2D2B32;
+  --text-secondary: #6B6678;
+  --text-muted: #9E99AA;
+  --accent-pink: #FF8FAB;
+  --accent-mint: #6EE7B7;
+  --accent-sky: #7DD3FC;
+  --accent-lavender: #C4B5FD;
+  --accent-peach: #FCA5A5;
+  --accent-yellow: #FDE68A;
+  --accent-coral: #FDA4AF;
+  --green: #34D399;
+  --red: #FB7185;
+  --radius: 24px;
+  --radius-sm: 16px;
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", sans-serif;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body {
+  font-family: var(--font);
+  background: var(--bg-cream);
+  color: var(--text-primary);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+  background: var(--bg-cream);
+  position: relative;
+}
+/* Brand Bar */
+.brand-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 16px;
+  background: rgba(255,255,255,0.85);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgba(0,0,0,0.04);
+  z-index: 200;
+  flex-shrink: 0;
+}
+.brand-bar .brand-logo { height: 36px; width: auto; }
+/* Screen System */
+.screen {
+  display: none;
+  flex-direction: column;
+  flex: 1;
+  width: 100%;
+  overflow-y: auto;
+}
+.screen.active {
+  display: flex;
+  align-items: stretch;
+}
+/* Start Screen */
+.start-screen {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  text-align: center;
+  min-height: 100%;
+  width: 100%;
+}
+.start-card {
+  background: var(--card-white);
+  border-radius: var(--radius);
+  padding: 32px 24px;
+  box-shadow: 0 2px 16px rgba(0,0,0,0.06);
+  max-width: 420px;
+  width: 100%;
+  margin: 0 auto;
+}
+.start-card h1 {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 8px;
+}
+.start-card .subtitle {
+  font-size: 14px;
+  color: var(--text-secondary);
+  margin-bottom: 20px;
+}
+.start-card .info-row {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  margin-bottom: 20px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.start-card .info-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.btn-start {
+  display: inline-block;
+  background: linear-gradient(135deg, var(--accent-pink), #FF6B8A);
+  color: #fff;
+  border: none;
+  border-radius: 40px;
+  padding: 14px 40px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s;
+  box-shadow: 0 4px 14px rgba(255,143,171,0.3);
+}
+.btn-start:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(255,143,171,0.4); }
+.btn-start:active { transform: translateY(0); }
+/* Quiz Screen */
+.quiz-screen {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-height: 100%;
+}
+.progress-bar-wrap {
+  padding: 16px 20px 0;
+  flex-shrink: 0;
+}
+.progress-bar {
+  height: 6px;
+  background: rgba(0,0,0,0.06);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent-pink), #FF6B8A);
+  border-radius: 3px;
+  transition: width 0.4s ease;
+  width: 0%;
+}
+.progress-text {
+  text-align: right;
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 6px;
+}
+.question-area {
+  flex: 1;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+}
+.question-card {
+  background: var(--card-white);
+  border-radius: var(--radius);
+  padding: 28px 22px;
+  box-shadow: 0 2px 16px rgba(0,0,0,0.06);
+  position: relative;
+  overflow: hidden;
+}
+.question-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 4px;
+}
+.snail-bg-1 .question-card::before { background: linear-gradient(90deg, #FF8FAB, #FF6B8A); }
+.snail-bg-2 .question-card::before { background: linear-gradient(90deg, #6EE7B7, #34D399); }
+.snail-bg-3 .question-card::before { background: linear-gradient(90deg, #7DD3FC, #38BDF8); }
+.snail-bg-4 .question-card::before { background: linear-gradient(90deg, #C4B5FD, #A78BFA); }
+.snail-bg-5 .question-card::before { background: linear-gradient(90deg, #FCA5A5, #FB7185); }
+.snail-bg-6 .question-card::before { background: linear-gradient(90deg, #FDE68A, #FBBF24); }
+.snail-bg-7 .question-card::before { background: linear-gradient(90deg, #FDA4AF, #FB7185); }
+.snail-bg-8 .question-card::before { background: linear-gradient(90deg, #6EE7B7, #10B981); }
+.snail-bg-9 .question-card::before { background: linear-gradient(90deg, #C4B5FD, #8B5CF6); }
+.snail-bg-10 .question-card::before { background: linear-gradient(90deg, #FF8FAB, #EC4899); }
+.snail-bg-11 .question-card::before { background: linear-gradient(90deg, #7DD3FC, #0EA5E9); }
+.snail-bg-12 .question-card::before { background: linear-gradient(90deg, #FDE68A, #D97706); }
+.snail-bg-13 .question-card::before { background: linear-gradient(90deg, #FDA4AF, #E11D48); }
+.snail-bg-14 .question-card::before { background: linear-gradient(90deg, #FDE68A, #F59E0B); }
+.snail-bg-15 .question-card::before { background: linear-gradient(90deg, #C4B5FD, #7C3AED); }
+/* Gradient backgrounds for quiz area */
+.snail-bg-1  { background: linear-gradient(135deg, #FFF0F5, #FFE4EC); }
+.snail-bg-2  { background: linear-gradient(135deg, #F0FFF4, #E6FFE6); }
+.snail-bg-3  { background: linear-gradient(135deg, #F0F8FF, #E6F2FF); }
+.snail-bg-4  { background: linear-gradient(135deg, #F8F0FF, #F0E6FF); }
+.snail-bg-5  { background: linear-gradient(135deg, #FFF5F0, #FFEEE6); }
+.snail-bg-6  { background: linear-gradient(135deg, #FFFCF0, #FFF8E6); }
+.snail-bg-7  { background: linear-gradient(135deg, #FFF0F0, #FFE8E8); }
+.snail-bg-8  { background: linear-gradient(135deg, #F0FFF5, #E6FFEE); }
+.snail-bg-9  { background: linear-gradient(135deg, #F8F0FF, #F3E8FF); }
+.snail-bg-10 { background: linear-gradient(135deg, #FFF0F5, #FFE8F0); }
+.snail-bg-11 { background: linear-gradient(135deg, #F0FFFF, #E6FAFA); }
+.snail-bg-12 { background: linear-gradient(135deg, #FFFDF5, #FFF8EE); }
+.snail-bg-13 { background: linear-gradient(135deg, #FFF0F3, #FFEAEF); }
+.snail-bg-14 { background: linear-gradient(135deg, #FFFCF0, #FFF5E6); }
+.snail-bg-15 { background: linear-gradient(135deg, #F8F0FF, #F5EAFF); }
+.module-badge {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+  margin-bottom: 10px;
+  color: #fff;
+}
+.badge-m1 { background: var(--accent-pink); }
+.badge-m2 { background: var(--accent-mint); }
+.badge-m3 { background: var(--accent-sky); }
+.badge-m4 { background: var(--accent-lavender); }
+.badge-m5 { background: var(--accent-peach); }
+.contact-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 500;
+  margin-bottom: 12px;
+  background: rgba(0,0,0,0.04);
+  color: var(--text-secondary);
+}
+.contact-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+}
+.q-text {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.5;
+  margin-bottom: 18px;
+  color: var(--text-primary);
+}
+.options-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.option-btn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  background: rgba(0,0,0,0.02);
+  border: 1.5px solid rgba(0,0,0,0.06);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: all 0.2s;
+  font-size: 14px;
+  text-align: left;
+  color: var(--text-primary);
+}
+.option-btn:hover {
+  background: rgba(0,0,0,0.04);
+  border-color: rgba(0,0,0,0.12);
+}
+.option-btn.selected {
+  border-color: var(--accent-pink);
+  background: rgba(255,143,171,0.08);
+}
+.option-btn.correct {
+  border-color: var(--green);
+  background: rgba(52,211,153,0.1);
+}
+.option-btn.wrong {
+  border-color: var(--red);
+  background: rgba(251,113,133,0.08);
+}
+.option-letter {
+  width: 28px; height: 28px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 700;
+  background: rgba(0,0,0,0.05);
+  color: var(--text-secondary);
+  flex-shrink: 0;
+}
+.option-btn.selected .option-letter { background: var(--accent-pink); color: #fff; }
+.option-btn.correct .option-letter { background: var(--green); color: #fff; }
+.option-btn.wrong .option-letter { background: var(--red); color: #fff; }
+/* Explanation */
+.explanation-box {
+  margin-top: 18px;
+  padding: 16px;
+  border-radius: var(--radius-sm);
+  background: rgba(52,211,153,0.06);
+  border: 1px solid rgba(52,211,153,0.15);
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text-secondary);
+  display: none;
+}
+.explanation-box.show { display: block; }
+.explanation-box .knowledge-tag {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 8px;
+  background: rgba(52,211,153,0.15);
+  color: #059669;
+  font-size: 11px;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+.btn-next {
+  display: inline-block;
+  margin-top: 20px;
+  background: linear-gradient(135deg, var(--accent-pink), #FF6B8A);
+  color: #fff;
+  border: none;
+  border-radius: 40px;
+  padding: 12px 32px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.15s;
+  display: none;
+}
+.btn-next.show { display: inline-block; }
+.btn-next:hover { transform: translateY(-1px); }
+/* Result Screen */
+.result-screen {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  text-align: center;
+  min-height: 100%;
+  width: 100%;
+}
+.result-card {
+  background: var(--card-white);
+  border-radius: var(--radius);
+  padding: 32px 24px;
+  box-shadow: 0 2px 16px rgba(0,0,0,0.06);
+  max-width: 420px;
+  width: 100%;
+  margin: 0 auto;
+}
+.score-ring {
+  width: 120px; height: 120px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 16px;
+  position: relative;
+}
+.score-ring svg { position: absolute; top: 0; left: 0; width: 120px; height: 120px; }
+.score-ring .score-num {
+  font-size: 32px;
+  font-weight: 800;
+  color: var(--text-primary);
+  position: relative;
+  z-index: 1;
+}
+.score-ring .score-label {
+  font-size: 11px;
+  color: var(--text-muted);
+  position: absolute;
+  bottom: 20px;
+  z-index: 1;
+}
+.result-title {
+  font-size: 20px;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+.result-desc {
+  font-size: 14px;
+  color: var(--text-secondary);
+  margin-bottom: 20px;
+}
+.result-stats {
+  display: flex;
+  justify-content: center;
+  gap: 24px;
+  margin-bottom: 20px;
+  font-size: 13px;
+}
+.stat-item { text-align: center; }
+.stat-val { font-size: 20px; font-weight: 700; }
+.stat-label { font-size: 11px; color: var(--text-muted); }
+.stat-val.green { color: var(--green); }
+.stat-val.red { color: var(--red); }
+.btn-retry {
+  display: inline-block;
+  background: linear-gradient(135deg, var(--accent-pink), #FF6B8A);
+  color: #fff;
+  border: none;
+  border-radius: 40px;
+  padding: 12px 36px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(255,143,171,0.3);
+  transition: transform 0.15s;
+}
+.btn-retry:hover { transform: translateY(-2px); }
+/* Review Section */
+.review-section {
+  margin-top: 20px;
+  width: 100%;
+  max-width: 420px;
+}
+.review-item {
+  background: rgba(0,0,0,0.02);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  margin-bottom: 8px;
+  font-size: 12px;
+  text-align: left;
+}
+.review-q {
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 4px;
+}
+.review-a {
+  color: var(--green);
+  font-weight: 500;
+}
+.review-wrong {
+  color: var(--red);
+  text-decoration: line-through;
+  margin-right: 6px;
+}
+/* Animations */
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+.fade-in { animation: fadeIn 0.35s ease; }
+@media (max-width: 520px) {
+  .brand-bar .brand-logo { height: 28px; }
+  .question-card { padding: 22px 18px; }
+  .q-text { font-size: 15px; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- Brand Bar -->
+  <div class="brand-bar" id="brandBar">
+    <img src="logo.png" alt="蜗牛AI Snail AI" class="brand-logo">
+  </div>
+
+  <!-- Start Screen -->
+  <div class="screen active" id="startScreen">
+    <div class="start-screen">
+      <div class="start-card fade-in">
+        <h1>Zoom会议室配置</h1>
+        <p class="subtitle">线上活动主持人权限 / 静音管理 / 背景设置</p>
+        <div class="info-row">
+          <div class="info-item">5 个模块</div>
+          <div class="info-item">15 道题</div>
+          <div class="info-item">即时解析</div>
+        </div>
+        <button class="btn-start" onclick="startQuiz()">开始答题</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quiz Screen -->
+  <div class="screen" id="quizScreen">
+    <div class="quiz-screen">
+      <div class="progress-bar-wrap">
+        <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+        <div class="progress-text" id="progressText">0 / 15</div>
+      </div>
+      <div class="question-area" id="questionArea"></div>
+    </div>
+  </div>
+
+  <!-- Result Screen -->
+  <div class="screen" id="resultScreen">
+    <div class="result-screen">
+      <div class="result-card fade-in" id="resultCard"></div>
+      <div class="review-section" id="reviewSection"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ========== Data ==========
+const quizData = {
+  modules: [
+    {
+      id: 1,
+      title: '主持人权限安排',
+      subtitle: 'Host Permission Setup',
+      badgeClass: 'badge-m1',
+      questions: [
+        {
+          id: 1,
+          contact: { name: 'Michael', initial: 'M', role: '23号活动首任主持人', color: '#FF8FAB' },
+          text: '23号线上活动中，Michael登录Zoom后为什么能自动获得主持人权限？',
+          correctText: '因为他是用自己账号登录，系统自动分配主持人权限给登录者',
+          distractors: [
+            '因为组织者提前在后台为他设置了主持人角色',
+            '因为他使用的是Zoom企业版账号，默认拥有主持人权限',
+            '因为他是第一个进入会议室的人，系统自动分配'
+          ],
+          explanation: '根据会议讨论，23号活动的安排是Michael用自己的账号登录Zoom，登录后系统会自动赋予主持人权限，无需额外设置。这是Zoom的默认机制——会议创建者或指定账号登录即获得主持人角色。',
+          knowledge: '主持人权限获取'
+        },
+        {
+          id: 2,
+          contact: { name: '吴清', initial: '吴', role: '23号活动实际主持人', color: '#FF6B8A' },
+          text: '23号活动中，Michael获得主持人权限后需要做什么操作？',
+          correctText: '将主持人权限转交给吴清，由吴清负责后续设置',
+          distractors: [
+            '直接开始主持会议，无需额外操作',
+            '退出会议让吴清重新登录以获取主持人权限',
+            '在后台设置中将吴清添加为联合主持人'
+          ],
+          explanation: '会议确定的流程是：Michael登录→自动成为主持人→手动将主持人权限转交给吴清。转交后，吴清将负责后续所有会议设置和管理操作。',
+          knowledge: '主持人权限转交'
+        },
+        {
+          id: 3,
+          contact: { name: 'Carter Peng', initial: 'C', role: '参会者', color: '#FF8FAB' },
+          text: '在Zoom中，主持人权限转交的正确操作流程是什么？',
+          correctText: '登录 → 自动成为主持人 → 在参与者列表中选择目标人员 → 手动转交主持人权限',
+          distractors: [
+            '在会议设置中添加联合主持人即可完成转交',
+            '退出会议后由转交对象重新登录即可获得权限',
+            '联系Zoom客服后台修改主持人分配'
+          ],
+          explanation: '主持人权限转交流程：1) 指定账号登录后自动获得主持人权限；2) 在Zoom参与者列表中找到目标人员；3) 点击其名称选择"指定为主持人"完成转交。这是Zoom标准操作流程。',
+          knowledge: '权限转交流程'
+        }
+      ]
+    },
+    {
+      id: 2,
+      title: '静音管理设置',
+      subtitle: 'Mute Management',
+      badgeClass: 'badge-m2',
+      questions: [
+        {
+          id: 4,
+          contact: { name: 'Felix', initial: 'F', role: '参会者', color: '#6EE7B7' },
+          text: '为什么需要开启"所有人加入会议时静音"功能？',
+          correctText: '防止参会者进入时带来杂音，保证会议现场的秩序和音质',
+          distractors: [
+            '因为Zoom系统要求所有会议必须开启此功能',
+            '因为参会者的麦克风设备可能与Zoom不兼容',
+            '为了节省会议的网络带宽消耗'
+          ],
+          explanation: '会议明确要求开启"所有人加入会议时静音"功能，核心原因是防止参会者进入会议室时产生杂音干扰。这在大型线上活动中尤为重要，因为同时多人进入时若都开麦，会造成严重的音频混乱。',
+          knowledge: '入会静音原因'
+        },
+        {
+          id: 5,
+          contact: { name: 'Mandy CHEN', initial: 'M', role: '参会者', color: '#34D399' },
+          text: '静音管理需要完成哪两步关键操作？',
+          correctText: '① 开启"所有人加入会议时静音" ② 关闭"自我解除静音"权限',
+          distractors: [
+            '① 关闭所有人的麦克风 ② 禁止参会者发送消息',
+            '① 设置参会者静音 ② 主持人逐一解除静音',
+            '① 限制参会者发言时间 ② 关闭视频功能'
+          ],
+          explanation: '静音管理两步操作：第一步是开启"所有人加入会议时静音"功能，确保每个人进入时自动静音；第二步是关闭"自我解除静音"权限，使参会者无法自行开麦。两步配合才能确保现场秩序。',
+          knowledge: '静音管理两步操作'
+        },
+        {
+          id: 6,
+          contact: { name: 'Steven Wei', initial: 'S', role: '参会者', color: '#6EE7B7' },
+          text: '关闭"自我解除静音"权限后，参会者如果需要发言应该怎么办？',
+          correctText: '在20号活动中参会者不能通过Zoom发言，只能通过文字打字交流',
+          distractors: [
+            '举手等待主持人解除静音后发言',
+            '退出会议重新加入以获取发言权限',
+            '在聊天框中申请临时发言权限'
+          ],
+          explanation: '20号活动定位为纯收听模式，线上参会者不能通过Zoom麦克风发言，现场声音不通过Zoom传递。参会者如需交流，只能使用Zoom的文字聊天功能打字沟通。',
+          knowledge: '自我解除静音限制'
+        }
+      ]
+    },
+    {
+      id: 3,
+      title: '20号活动定位',
+      subtitle: 'June 20 Event Format',
+      badgeClass: 'badge-m3',
+      questions: [
+        {
+          id: 7,
+          contact: { name: 'Julia', initial: 'J', role: '参会者', color: '#7DD3FC' },
+          text: '20号（周六）线上活动中，参会者的角色定位是什么？',
+          correctText: '仅作为听众，无需发言，只能打字交流',
+          distractors: [
+            '作为互动参与者，可以随时开麦提问',
+            '作为联合主持人，协助管理会议秩序',
+            '作为观察员，记录会议内容并反馈'
+          ],
+          explanation: '20号活动明确定位为纯收听模式，参会者仅作为听众参与。现场发言不通过Zoom传递，线上参会者只能通过文字聊天打字交流，不能开麦说话。',
+          knowledge: '20号活动定位'
+        },
+        {
+          id: 8,
+          contact: { name: 'Isabella F', initial: 'I', role: '参会者', color: '#38BDF8' },
+          text: '20号活动中，现场的声音通过什么方式传递给线上参会者？',
+          correctText: '现场发言不通过Zoom传递，线上参会者只能听到系统设置传输的音频',
+          distractors: [
+            '现场声音通过Zoom麦克风实时传递给线上参会者',
+            '现场声音经过专业录音设备处理后传输',
+            '现场和线上参会者使用相同的音频通道交流'
+          ],
+          explanation: '20号活动的关键设置是：现场发言不通过Zoom传递。这意味着线下活动现场的声音不会自动传输到Zoom线上频道。线上参会者只能听到通过系统指定方式传输的音频内容。',
+          knowledge: '音频传输方式'
+        },
+        {
+          id: 9,
+          contact: { name: 'Ling Chan', initial: 'L', role: '参会者', color: '#7DD3FC' },
+          text: '如果20号活动中的参会者想表达意见，唯一可用的交流方式是什么？',
+          correctText: '通过Zoom的文字聊天功能打字交流',
+          distractors: [
+            '在问答环节中举手发言',
+            '通过手机短信联系主持人',
+            '在会议结束后发送邮件反馈'
+          ],
+          explanation: '由于20号活动设置为纯收听模式，参会者无法通过Zoom麦克风发言。唯一的实时交流方式是使用Zoom内置的文字聊天功能，通过打字来沟通。',
+          knowledge: '文字交流方式'
+        }
+      ]
+    },
+    {
+      id: 4,
+      title: '背景与账号设置',
+      subtitle: 'Background & Account',
+      badgeClass: 'badge-m4',
+      questions: [
+        {
+          id: 10,
+          contact: { name: 'Robin', initial: 'R', role: '活动参与者', color: '#C4B5FD' },
+          text: 'Robin在活动中的登录方式应该怎样操作？',
+          correctText: '使用自己的账号登录，登录后修改显示名称即可',
+          distractors: [
+            '借用Michael的账号登录以获取主持人权限',
+            '使用组织者提供的共享账号登录',
+            '以访客身份匿名加入会议'
+          ],
+          explanation: '会议确认Robin应使用自己的账号登录Zoom，无需使用他人账号。登录后只需修改显示名称为自己真实的参会名称即可。每个人使用自己的账号是标准做法。',
+          knowledge: '账号登录方式'
+        },
+        {
+          id: 11,
+          contact: { name: 'Shirley', initial: 'S', role: '参会者', color: '#A78BFA' },
+          text: '发现虚拟背景异常时，应该怎么处理？',
+          correctText: '进入后台将虚拟背景设置为"无"',
+          distractors: [
+            '在视频设置中更换为其他预设虚拟背景',
+            '重新安装Zoom客户端修复背景功能',
+            '关闭摄像头，不使用视频功能'
+          ],
+          explanation: '当虚拟背景出现异常时，正确的处理方式是进入Zoom后台设置，将背景选项设为"无"，即不使用任何虚拟背景。这是会议中讨论确认的解决方案。',
+          knowledge: '虚拟背景设置'
+        },
+        {
+          id: 12,
+          contact: { name: 'Thomas Ye', initial: 'T', role: '参会者', color: '#C4B5FD' },
+          text: '修改Zoom显示名称的正确操作是什么？',
+          correctText: '登录后，在参与者列表中点击自己的名称选择"重命名"',
+          distractors: [
+            '在注册Zoom账号时一次性设置，之后无法修改',
+            '需要联系管理员后台修改显示名称',
+            '退出会议重新加入时才能修改名称'
+          ],
+          explanation: 'Zoom支持在会议中随时修改显示名称。操作方式是在参与者列表中找到自己的名字，点击后选择"重命名"选项，即可修改为自己想要的名称。Robin就是用这种方式在登录后修改显示名称的。',
+          knowledge: '显示名称修改'
+        }
+      ]
+    },
+    {
+      id: 5,
+      title: '未解决问题与综合知识',
+      subtitle: 'Unresolved Issues & Review',
+      badgeClass: 'badge-m5',
+      questions: [
+        {
+          id: 13,
+          contact: { name: 'Sophia', initial: 'S', role: '参会者', color: '#FCA5A5' },
+          text: '会议中提到的"Waiting Room（等候室）"功能，讨论到什么程度？',
+          correctText: '被提及但未详细说明具体启用流程',
+          distractors: [
+            '已确认启用方式并完成设置',
+            '确认不需要启用此功能',
+            '已安排专人负责配置等候室'
+          ],
+          explanation: '会议中提到了Waiting Room（等候室）功能，但讨论不够详细，未说明具体的启用流程和配置方法。这是本次会议中未完全覆盖的知识点，后续可能需要进一步确认。',
+          knowledge: '等候室功能'
+        },
+        {
+          id: 14,
+          contact: { name: 'Danielle', initial: 'D', role: '参会者', color: '#FB7185' },
+          text: '23号活动中关于Robin的账号登录，最终确定的方案是什么？',
+          correctText: '各自用自己账号登录，登录后转交主持人权限',
+          distractors: [
+            'Robin借用Michael的账号登录获取权限',
+            '所有人使用同一共享账号登录',
+            'Robin不需要登录，以旁观者身份参加'
+          ],
+          explanation: '23号活动关于Robin的账号登录讨论较为混乱，但最终方案明确：每个人各自使用自己的账号登录Zoom，登录后根据需要转交主持人权限给指定人员。不使用他人账号登录。',
+          knowledge: '23号账号方案'
+        },
+        {
+          id: 15,
+          contact: { name: 'Catherine', initial: 'C', role: '参会者', color: '#FCA5A5' },
+          text: '会议中提到的未解决音频问题，具体表现是什么？',
+          correctText: '某参会者听不到声音，原因未明',
+          distractors: [
+            '所有人都没有声音，Zoom服务器故障',
+            '主持人无法听到参会者的发言',
+            '会议录音功能无法正常保存音频'
+          ],
+          explanation: '会议中提到了一个音频问题：某位参会者听不到声音。但讨论中未给出明确的解决方案，原因也不清楚。这可能是设备设置、网络延迟或Zoom客户端问题导致，需要后续排查。',
+          knowledge: '未解决音频问题'
+        }
+      ]
+    }
+  ]
+};
+
+// ========== State ==========
+let currentQ = 0;
+let shuffledQuestions = [];
+let score = 0;
+let answers = [];
+let answered = false;
+
+// ========== Shuffle ==========
+function shuffleArray(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function buildShuffledQuestion(q) {
+  const allOptions = [q.correctText, ...shuffleArray(q.distractors)];
+  const shuffled = shuffleArray(allOptions);
+  const correctIndex = shuffled.indexOf(q.correctText);
+  return { ...q, options: shuffled, answer: correctIndex };
+}
+
+function prepareQuestions() {
+  shuffledQuestions = [];
+  quizData.modules.forEach(mod => {
+    mod.questions.forEach(q => {
+      const built = buildShuffledQuestion(q);
+      built.moduleTitle = mod.title;
+      built.moduleSubtitle = mod.subtitle;
+      built.badgeClass = mod.badgeClass;
+      shuffledQuestions.push(built);
+    });
+  });
+}
+
+// ========== Screens ==========
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+// ========== Start ==========
+function startQuiz() {
+  prepareQuestions();
+  currentQ = 0;
+  score = 0;
+  answers = [];
+  answered = false;
+  showScreen('quizScreen');
+  renderQuestion();
+}
+
+// ========== Render Question ==========
+function renderQuestion() {
+  const q = shuffledQuestions[currentQ];
+  const area = document.getElementById('questionArea');
+  const bgClass = `snail-bg-${q.id}`;
+  const letters = ['A', 'B', 'C', 'D'];
+  answered = false;
+
+  // Progress
+  const pct = ((currentQ) / shuffledQuestions.length * 100).toFixed(0);
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressText').textContent = `${currentQ + 1} / ${shuffledQuestions.length}`;
+
+  let optionsHTML = '';
+  q.options.forEach((opt, i) => {
+    optionsHTML += `
+      <div class="option-btn" data-idx="${i}" onclick="selectOption(${i})">
+        <span class="option-letter">${letters[i]}</span>
+        <span class="option-text">${opt}</span>
+      </div>`;
+  });
+
+  area.className = `question-area ${bgClass} fade-in`;
+  area.innerHTML = `
+    <div class="question-card">
+      <span class="module-badge ${q.badgeClass}">${q.moduleTitle}</span>
+      <div class="contact-tag">
+        <span class="contact-dot" style="background:${q.contact.color}"></span>
+        ${q.contact.name} · ${q.contact.role}
+      </div>
+      <div class="q-text">${q.text}</div>
+      <div class="options-list">${optionsHTML}</div>
+      <div class="explanation-box" id="explanationBox">
+        <span class="knowledge-tag">${q.knowledge}</span>
+        <div>${q.explanation}</div>
+      </div>
+      <button class="btn-next" id="btnNext" onclick="nextQuestion()">下一题</button>
+    </div>`;
+}
+
+// ========== Select Option ==========
+function selectOption(idx) {
+  if (answered) return;
+  answered = true;
+
+  const q = shuffledQuestions[currentQ];
+  const correct = q.answer;
+  const btns = document.querySelectorAll('.option-btn');
+  const userAnswer = { qId: q.id, correct: idx === correct, userIdx: idx, correctIdx: correct };
+
+  btns.forEach((btn, i) => {
+    btn.style.pointerEvents = 'none';
+    if (i === correct) {
+      btn.classList.add('correct');
+    }
+    if (i === idx && idx !== correct) {
+      btn.classList.add('wrong');
+    }
+    if (i === idx) {
+      btn.classList.add('selected');
+    }
+  });
+
+  if (idx === correct) score++;
+  answers.push(userAnswer);
+
+  document.getElementById('explanationBox').classList.add('show');
+  document.getElementById('btnNext').classList.add('show');
+}
+
+// ========== Next ==========
+function nextQuestion() {
+  currentQ++;
+  if (currentQ >= shuffledQuestions.length) {
+    showResult();
+  } else {
+    renderQuestion();
+  }
+}
+
+// ========== Result ==========
+function showResult() {
+  showScreen('resultScreen');
+  const pct = Math.round(score / shuffledQuestions.length * 100);
+  const wrong = shuffledQuestions.length - score;
+  let title, desc;
+
+  if (pct >= 90) { title = '太棒了！'; desc = '你对Zoom会议室配置掌握得非常扎实。'; }
+  else if (pct >= 70) { title = '表现不错！'; desc = '大部分知识点已经掌握，继续加油。'; }
+  else if (pct >= 50) { title = '还需努力'; desc = '有一些重要知识点需要回顾。'; }
+  else { title = '继续加油！'; desc = '建议重新回顾会议内容后再试一次。'; }
+
+  // SVG ring
+  const circumference = 2 * Math.PI * 48;
+  const offset = circumference - (pct / 100) * circumference;
+  const ringColor = pct >= 70 ? '#34D399' : pct >= 50 ? '#FDE68A' : '#FB7185';
+
+  const card = document.getElementById('resultCard');
+  card.innerHTML = `
+    <div class="score-ring">
+      <svg viewBox="0 0 120 120">
+        <circle cx="60" cy="60" r="48" fill="none" stroke="rgba(0,0,0,0.06)" stroke-width="8"/>
+        <circle cx="60" cy="60" r="48" fill="none" stroke="${ringColor}" stroke-width="8"
+          stroke-dasharray="${circumference}" stroke-dashoffset="${offset}"
+          stroke-linecap="round" transform="rotate(-90 60 60)" style="transition: stroke-dashoffset 1s ease"/>
+      </svg>
+      <span class="score-num">${pct}</span>
+      <span class="score-label">分</span>
+    </div>
+    <div class="result-title">${title}</div>
+    <div class="result-desc">${desc}</div>
+    <div class="result-stats">
+      <div class="stat-item"><div class="stat-val green">${score}</div><div class="stat-label">正确</div></div>
+      <div class="stat-item"><div class="stat-val red">${wrong}</div><div class="stat-label">错误</div></div>
+      <div class="stat-item"><div class="stat-val">${shuffledQuestions.length}</div><div class="stat-label">总题数</div></div>
+    </div>
+    <button class="btn-retry" onclick="startQuiz()">再来一次</button>`;
+
+  // Review
+  const review = document.getElementById('reviewSection');
+  let reviewHTML = '';
+  answers.forEach((a, i) => {
+    const q = shuffledQuestions[i];
+    const letters = ['A', 'B', 'C', 'D'];
+    if (!a.correct) {
+      reviewHTML += `
+        <div class="review-item">
+          <div class="review-q">${i + 1}. ${q.text}</div>
+          <div><span class="review-wrong">${letters[a.userIdx]}. ${q.options[a.userIdx]}</span>
+          <span class="review-a">${letters[a.correctIdx]}. ${q.options[a.correctIdx]}</span></div>
+        </div>`;
+    }
+  });
+  if (reviewHTML) {
+    reviewHTML = `<div style="font-size:13px;font-weight:600;color:var(--text-secondary);margin-bottom:8px;">错题回顾</div>` + reviewHTML;
+  }
+  review.innerHTML = reviewHTML;
+}
+
+// ========== Init ==========
+document.addEventListener('DOMContentLoaded', () => {
+  showScreen('startScreen');
+});
+</script>
+</body>
+</html>
